@@ -20,7 +20,7 @@
     (block $endLoop
       (loop $loop
         (local.set $val (i32.load8_u (local.get $pc)))
-        (local.set $pc (i32.add (local.get $pc) (i32.const 1)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff)))
 
         ;; Uxntal Opcodes (https://wiki.xxiivv.com/site/uxntal_opcodes.html)
         ;;
@@ -267,7 +267,7 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -286,7 +286,7 @@
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff)))
-        (local.set $pc (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -307,7 +307,7 @@
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -365,7 +365,7 @@
         ;;; a range between -128 and +127 bytes, to the top of the stack.
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
-        (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.add (local.get $pc) (local.get $t))))
+        (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff))))
         (br $loop)
 
         );;
@@ -379,7 +379,7 @@
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff)))
-        (i32.store8 (i32.add (local.get $pc) (local.get $t)) (local.get $n))
+        (i32.store8 (i32.and (i32.add (local.get $pc) (local.get $t)) (local.get $n) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -575,7 +575,7 @@
         ;;;
         (local.set $t (i32.load8_u offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)))
-        (if (local.get $t) (then (local.set $pc (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (i32.or (i32.shl (i32.load8_u (local.get $pc)) (i32.const 8)) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))) (i32.const 0xffff))))) (else (local.set $pc (i32.add (local.get $pc) (i32.const 2)))))
+        (if (local.get $t) (then (local.set $pc (i32.and (i32.add (i32.const 2) (i32.add (local.get $pc) (i32.or (i32.shl (i32.load8_u (local.get $pc)) (i32.const 8)) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))) (i32.const 0xffff))))) (else (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 2)) (i32.const 0xffff))))
         (br $loop)
 
         );;
@@ -780,7 +780,7 @@
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff)))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff))
         (br $loop)
 
         );;
@@ -795,7 +795,7 @@
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 3)) (i32.const 0xff)))
-        (local.set $pc (select (local.get $t) (local.get $pc) (local.get $n)))
+        (local.set $pc (i32.and (select (local.get $t) (local.get $pc) (local.get $n)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -812,7 +812,7 @@
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -1094,7 +1094,7 @@
         ;;; Moves the PC to a relative address at a distance equal to the next
         ;;; short in memory. This opcode has no modes.
         ;;;
-        (local.set $pc (i32.add (i32.const 2) (i32.and (i32.add (local.get $pc) (i32.or (i32.shl (i32.load8_u (local.get $pc)) (i32.const 8)) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))) (i32.const 0xffff))))
+        (local.set $pc (i32.and (i32.add (i32.const 2) (i32.add (local.get $pc) (i32.or (i32.shl (i32.load8_u (local.get $pc)) (i32.const 8)) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))) (i32.const 0xffff))))
         (br $loop)
 
         );;
@@ -1254,7 +1254,7 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -1269,7 +1269,7 @@
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff)))
-        (local.set $pc (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -1286,7 +1286,7 @@
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -1341,7 +1341,7 @@
         ;;; a range between -128 and +127 bytes, to the top of the stack.
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
-        (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.add (local.get $pc) (local.get $t))))
+        (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff))))
         (br $loop)
 
         );;
@@ -1355,7 +1355,7 @@
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff)))
-        (i32.store8 (i32.add (local.get $pc) (local.get $t)) (local.get $n))
+        (i32.store8 (i32.and (i32.add (local.get $pc) (local.get $t)) (local.get $n) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -1534,7 +1534,7 @@
         ;;; modes.
         ;;;
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
-        (i32.store8 offset=0x100100 (local.get $rstp) (i32.and (local.tee $val (local.tee $n (i32.add (local.get $pc) (i32.const 2)))) (i32.const 0xff)))
+        (i32.store8 offset=0x100100 (local.get $rstp) (i32.and (local.tee $val (local.tee $n (i32.and (i32.add (local.get $pc) (i32.const 2)))) (i32.const 0xff)) (i32.const 0xffff)))
         (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
         (local.set $pc (i32.and (i32.add (local.get $n) (i32.or (i32.shl (i32.load8_u (local.get $pc)) (i32.const 8)) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))) (i32.const 0xffff)))
         (br $loop)
@@ -1708,7 +1708,7 @@
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff)))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -1723,7 +1723,7 @@
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff))))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 3)) (i32.const 0xff)))
-        (local.set $pc (select (local.get $t) (local.get $pc) (local.get $n)))
+        (local.set $pc (i32.and (select (local.get $t) (local.get $pc) (local.get $n)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -1740,7 +1740,7 @@
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -1798,7 +1798,7 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 255)) (i32.const 0xff)))
-        (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.tee $mval (i32.add (local.get $pc) (local.get $t)))))
+        (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.tee $mval (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.and (i32.add (local.get $mval) (i32.const 1)) (i32.const 0xffff))))
         (br $loop)
 
@@ -2013,7 +2013,7 @@
         ;;;
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 255)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (local.get $pc)))
-        (local.set $pc (i32.add (local.get $pc) (i32.const 1)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -2198,7 +2198,7 @@
         ;;; top of the stack, or to an absolute address in short mode.
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -2212,7 +2212,7 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
-        (local.set $pc (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -2228,7 +2228,7 @@
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -2280,7 +2280,7 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 255)) (i32.const 0xff)))
-        (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.add (local.get $pc) (local.get $t))))
+        (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff))))
         (br $loop)
 
         );;
@@ -2293,7 +2293,7 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))))
-        (i32.store8 (i32.add (local.get $pc) (local.get $t)) (local.get $n))
+        (i32.store8 (i32.and (i32.add (local.get $pc) (local.get $t)) (local.get $n) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -2485,7 +2485,7 @@
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.get $pc)))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))
-        (local.set $pc (i32.add (local.get $pc) (i32.const 2)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 2)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -2688,7 +2688,7 @@
         ;;; top of the stack, or to an absolute address in short mode.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -2702,7 +2702,7 @@
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100000 (local.get $wstp)) (i32.shl (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.load8_u offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 2)) (i32.const 0xff))))
-        (local.set $pc (select (local.get $t) (local.get $pc) (local.get $n)))
+        (local.set $pc (i32.and (select (local.get $t) (local.get $pc) (local.get $n)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -2718,7 +2718,7 @@
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -2774,7 +2774,7 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100000 (local.get $wstp)))
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
-        (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.tee $mval (i32.add (local.get $pc) (local.get $t)))))
+        (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.tee $mval (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.load8_u (i32.and (i32.add (local.get $mval) (i32.const 1)) (i32.const 0xffff))))
         (br $loop)
 
@@ -2984,7 +2984,7 @@
         ;;;
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 255)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (local.get $pc)))
-        (local.set $pc (i32.add (local.get $pc) (i32.const 1)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -3145,7 +3145,7 @@
         ;;; top of the stack, or to an absolute address in short mode.
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -3159,7 +3159,7 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
-        (local.set $pc (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (select (local.get $t) (i32.const 0) (local.get $n))) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -3175,7 +3175,7 @@
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (i32.add (local.get $pc) (local.get $t)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -3227,7 +3227,7 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 255)) (i32.const 0xff)))
-        (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.add (local.get $pc) (local.get $t))))
+        (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.and (i32.add (local.get $pc) (local.get $t)) (i32.const 0xffff))))
         (br $loop)
 
         );;
@@ -3240,7 +3240,7 @@
         ;;;
         (local.set $t (i32.load8_s offset=0x100100 (local.get $rstp)))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))))
-        (i32.store8 (i32.add (local.get $pc) (local.get $t)) (local.get $n))
+        (i32.store8 (i32.and (i32.add (local.get $pc) (local.get $t)) (local.get $n) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -3420,7 +3420,7 @@
         (local.set $rstp (i32.and (i32.add (local.get $rstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff)) (i32.load8_u (local.get $pc)))
         (i32.store8 offset=0x100100 (local.get $rstp) (i32.load8_u (i32.and (i32.add (local.get $pc) (i32.const 1)) (i32.const 0xffff))))
-        (local.set $pc (i32.add (local.get $pc) (i32.const 2)))
+        (local.set $pc (i32.and (i32.add (local.get $pc) (i32.const 2)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -3593,7 +3593,7 @@
         ;;; top of the stack, or to an absolute address in short mode.
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -3607,7 +3607,7 @@
         ;;;
         (local.set $t (i32.or (i32.load8_u offset=0x100100 (local.get $rstp)) (i32.shl (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 1)) (i32.const 0xff))) (i32.const 8))))
         (local.set $n (i32.load8_u offset=0x100100 (i32.and (i32.add (local.get $rstp) (i32.const 2)) (i32.const 0xff))))
-        (local.set $pc (select (local.get $t) (local.get $pc) (local.get $n)))
+        (local.set $pc (i32.and (select (local.get $t) (local.get $pc) (local.get $n)) (i32.const 0xffff)))
         (br $loop)
 
         );;
@@ -3623,7 +3623,7 @@
         (local.set $wstp (i32.and (i32.add (local.get $wstp) (i32.const 254)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (local.get $wstp) (i32.and (local.tee $val (local.get $pc)) (i32.const 0xff)))
         (i32.store8 offset=0x100000 (i32.and (i32.add (local.get $wstp) (i32.const 1)) (i32.const 0xff)) (i32.shr_u (local.get $val) (i32.const 8)))
-        (local.set $pc (local.get $t))
+        (local.set $pc (i32.and (local.get $t) (i32.const 0xffff)))
         (br $loop)
 
         );;
